@@ -56,12 +56,7 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ onStartReveal, onCom
           className="w-1/4 h-full bg-[#F08B34] relative shrink-0 border-none outline-none"
         >
           {index === LOGO_COLUMN_INDEX && (
-            // position: fixed inside a transformed ancestor is contained by that ancestor, so the
-            // logo tracks the column's translateY 1:1 while vw/vh keep it centered on the viewport.
-            <div
-              className="fixed flex items-center justify-center"
-              style={{ left: '50vw', top: '50vh', transform: 'translate(-50%, -50%)' }}
-            >
+            <div className="absolute inset-0 flex items-center justify-center">
               <Logo variant="lightblue" size="lg" />
             </div>
           )}

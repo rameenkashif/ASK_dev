@@ -26,7 +26,7 @@ export const CorporateCTA: React.FC<CorporateCTAProps> = ({
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F08B34] tracking-tight leading-tight">
                 Ready to build your team's capability?
               </h2>
 
@@ -47,7 +47,7 @@ export const CorporateCTA: React.FC<CorporateCTAProps> = ({
 
               <button
                 onClick={onOpenCorporateModal}
-                className="inline-flex items-center justify-center px-6 py-4 rounded-xl border border-[#0F172A]/30 text-[#0F172A] font-semibold text-base hover:bg-[#0F172A]/10 transition-all hover:-translate-y-0.5 text-center"
+                className="inline-flex items-center justify-center px-6 py-4 rounded-xl bg-white text-[#0F172A] font-semibold text-base shadow-lg hover:bg-white/90 transition-all hover:-translate-y-0.5 text-center"
               >
                 Request corporate training
               </button>
