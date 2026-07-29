@@ -12,9 +12,9 @@ const LOGO_SRC: Record<NonNullable<LogoProps['variant']>, string> = {
 };
 
 const HEIGHT_PX: Record<NonNullable<LogoProps['size']>, number> = {
-  sm: 32,
-  md: 40,
-  lg: 56,
+  sm: 38,
+  md: 48,
+  lg: 68,
 };
 
 export const Logo: React.FC<LogoProps> = ({

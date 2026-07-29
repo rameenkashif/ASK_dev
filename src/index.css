@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Gravitica Slab';
+  src: url('/fonts/gravitica-slab-light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   body {
     font-family: 'Google Sans', 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -8,6 +16,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
+    /* 'Gravitica Slab' is wired above but held back — the uploaded file is a trial build that stamps a "DEMO" watermark into the glyphs. Swap it back in once the licensed file replaces public/fonts/gravitica-slab-light.otf. */
     font-family: 'Google Sans', 'Inter', 'Plus Jakarta Sans', sans-serif;
   }
 }
