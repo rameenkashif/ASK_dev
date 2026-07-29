@@ -1,9 +1,58 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: 'Gravitica Slab';
-  src: url('/fonts/gravitica-slab-light.otf') format('opentype');
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-ExtraLight.otf') format('opentype');
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-Light.otf') format('opentype');
   font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-DemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-ExtraBold.otf') format('opentype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gravitica';
+  src: url('/fonts/gravitica/Gravitica-Black.otf') format('opentype');
+  font-weight: 900;
   font-style: normal;
   font-display: swap;
 }
@@ -16,8 +65,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    /* 'Gravitica Slab' is wired above but held back — the uploaded file is a trial build that stamps a "DEMO" watermark into the glyphs. Swap it back in once the licensed file replaces public/fonts/gravitica-slab-light.otf. */
-    font-family: 'Google Sans', 'Inter', 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Gravitica', 'Google Sans', 'Inter', 'Plus Jakarta Sans', sans-serif;
   }
 }
 
