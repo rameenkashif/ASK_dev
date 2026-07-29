@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { 
   ArrowRight, 
@@ -11,16 +11,138 @@ import {
   TrendingUp, 
   ChevronRight,
   BookOpen,
-  Briefcase
+  Briefcase,
+  RotateCcw
 } from 'lucide-react';
 import { BRAND_COLORS } from '../data/mockData';
+import { CountUpNumber } from './CountUpNumber';
 
 interface HeroProps {
   onOpenCorporateModal: () => void;
   onExploreCourses: () => void;
+  onReplayIntro?: () => void;
+  animateIn?: boolean;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCourses }) => {
+// Typewriter Headline Component
+const FULL_LINE1 = "Training that builds";
+const FULL_LINE2 = "real workplace";
+const FULL_LINE3 = "capability.";
+
+const TypewriterHeadline: React.FC<{ trigger: boolean }> = ({ trigger }) => {
+  const [line1, setLine1] = useState('');
+  const [line2, setLine2] = useState('');
+  const [line3, setLine3] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    if (!trigger) {
+      setLine1('');
+      setLine2('');
+      setLine3('');
+      setIsTyping(false);
+      return;
+    }
+
+    setIsTyping(true);
+    let i = 0;
+    const totalLength = FULL_LINE1.length + FULL_LINE2.length + FULL_LINE3.length;
+
+    const interval = setInterval(() => {
+      i++;
+      if (i <= FULL_LINE1.length) {
+        setLine1(FULL_LINE1.slice(0, i));
+      } else if (i <= FULL_LINE1.length + FULL_LINE2.length) {
+        setLine2(FULL_LINE2.slice(0, i - FULL_LINE1.length));
+      } else if (i <= totalLength) {
+        setLine3(FULL_LINE3.slice(0, i - FULL_LINE1.length - FULL_LINE2.length));
+      }
+
+      if (i >= totalLength) {
+        clearInterval(interval);
+        setTimeout(() => setIsTyping(false), 1200);
+      }
+    }, 45); // 45ms per character for smooth visible typing
+
+    return () => clearInterval(interval);
+  }, [trigger]);
+
+  const showCursorLine1 = isTyping && line1.length < FULL_LINE1.length;
+  const showCursorLine2 = isTyping && line1.length === FULL_LINE1.length && line2.length < FULL_LINE2.length;
+  const showCursorLine3 = isTyping && line2.length === FULL_LINE2.length && line3.length <= FULL_LINE3.length;
+
+  return (
+    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#0F172A] tracking-tight leading-[1.14] relative">
+      {/* Invisible layout reservation layer to prevent layout shifts */}
+      <div className="invisible select-none pointer-events-none" aria-hidden="true">
+        <span>{FULL_LINE1}</span>
+        <br className="hidden sm:inline" />
+        <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0F172A] via-[#0F172A] to-[#F08B34]">
+          {FULL_LINE2}
+        </span>
+        {' '}
+        <span>{FULL_LINE3}</span>
+      </div>
+
+      {/* Visible typewriter overlay layer */}
+      <div className="absolute top-0 left-0 w-full">
+        <span>{line1}</span>
+        {showCursorLine1 && <span className="animate-pulse text-[#F08B34] font-normal ml-0.5">|</span>}
+        <br className="hidden sm:inline" />
+        <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0F172A] via-[#0F172A] to-[#F08B34]">
+          {line2}
+        </span>
+        {showCursorLine2 && <span className="animate-pulse text-[#F08B34] font-normal ml-0.5">|</span>}
+        {' '}
+        <span>{line3}</span>
+        {showCursorLine3 && <span className="animate-pulse text-[#F08B34] font-normal ml-0.5">|</span>}
+      </div>
+    </h1>
+  );
+};
+
+// Dynamic count up component for 12,000+ number badge
+const CountUpBadge: React.FC<{ end: number; trigger: boolean }> = ({ end, trigger }) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    if (!trigger) {
+      setCount(0);
+      return;
+    }
+
+    let start = 0;
+    const duration = 1600; // 1.6s
+    const startTime = performance.now();
+    let frameId: number;
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // EaseOutQuart
+      const easeOut = 1 - Math.pow(1 - progress, 4);
+      setCount(Math.floor(easeOut * end));
+
+      if (progress < 1) {
+        frameId = requestAnimationFrame(animate);
+      } else {
+        setCount(end);
+      }
+    };
+
+    frameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frameId);
+  }, [trigger, end]);
+
+  return <span>{count.toLocaleString()}+</span>;
+};
+
+export const Hero: React.FC<HeroProps> = ({ 
+  onOpenCorporateModal, 
+  onExploreCourses,
+  onReplayIntro,
+  animateIn = true 
+}) => {
   const [activeInteractiveTab, setActiveInteractiveTab] = useState<'preview' | 'outcomes' | 'skills'>('preview');
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
 
@@ -33,73 +155,65 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
-          {/* Left Column: Hero Content (Matching screenshot typography & layout) */}
+          {/* Left Column: Hero Content */}
           <div className="lg:col-span-6 space-y-6">
-            {/* Main Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#0F172A] tracking-tight leading-[1.12]"
-            >
-              Training that builds <br className="hidden sm:inline" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0F172A] via-[#0F172A] to-[#F08B34]">
-                real workplace
-              </span>{' '}
-              capability.
-            </motion.h1>
+            {/* Main Headline - Typewriter Effect */}
+            <TypewriterHeadline trigger={animateIn} />
 
-            {/* Subtitle Paragraph */}
+            {/* Subtitle Paragraph - Fade In */}
             <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
+              initial={{ opacity: 0, y: 25 }}
+              animate={{ opacity: animateIn ? 1 : 0, y: animateIn ? 0 : 25 }}
+              transition={{ duration: 0.7, delay: 0.1, ease: [0.65, 0, 0.35, 1] }}
               className="text-lg text-slate-600 max-w-xl leading-relaxed font-normal"
             >
               Industry-focused courses, corporate programs, and live workshops for professionals,
               organizations, and students designed by ASK Development’s training practice.
             </motion.p>
 
-            {/* Action Buttons Group matching screenshot */}
+            {/* Action Buttons Group - Coming in from the LEFT with Ease In-Out */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="flex flex-wrap items-center gap-3 pt-2"
+              initial={{ opacity: 0, x: -80 }}
+              animate={{ opacity: animateIn ? 1 : 0, x: animateIn ? 0 : -80 }}
+              transition={{ duration: 0.8, delay: 0.15, ease: [0.65, 0, 0.35, 1] }}
+              className="flex flex-col gap-3 pt-2 max-w-xl"
             >
-              {/* Primary Orange Button */}
-              <a
-                href="#courses"
-                onClick={onExploreCourses}
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#F08B34] text-white font-bold text-base shadow-lg shadow-[#F08B34]/25 hover:bg-[#D9741E] transition-all hover:-translate-y-0.5 active:translate-y-0"
-              >
-                <span>Explore courses</span>
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </a>
+              {/* Row 1: Explore courses + Request corporate training */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                {/* Primary Orange Button "Explore courses" */}
+                <a
+                  href="#courses"
+                  onClick={onExploreCourses}
+                  className="flex-1 inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#F08B34] text-white font-bold text-base shadow-lg shadow-[#F08B34]/25 hover:bg-[#D9741E] transition-all hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap"
+                >
+                  <span>Explore courses</span>
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </a>
 
-              {/* Read Articles Outline Button */}
+                {/* Request Corporate Training Dark Navy Button "Request corporate training" */}
+                <button
+                  onClick={onOpenCorporateModal}
+                  className="flex-1 inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#0B1329] text-white font-semibold text-base shadow-md hover:bg-[#1A264D] transition-all hover:-translate-y-0.5 whitespace-nowrap"
+                >
+                  <Briefcase className="w-4 h-4 mr-2 text-[#70C4E8]" />
+                  Request corporate training
+                </button>
+              </div>
+
+              {/* Row 2: Read Articles Outline Button spanning full width of row 1 combined */}
               <a
                 href="#articles"
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-base shadow-xs hover:border-[#F08B34] hover:text-[#F08B34] transition-all hover:-translate-y-0.5"
+                className="w-full inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-base shadow-xs hover:border-[#F08B34] hover:text-[#F08B34] transition-all hover:-translate-y-0.5 text-center"
               >
                 Read articles
               </a>
-
-              {/* Request Corporate Training Dark Navy Button */}
-              <button
-                onClick={onOpenCorporateModal}
-                className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#0B1329] text-white font-semibold text-base shadow-md hover:bg-[#1A264D] transition-all hover:-translate-y-0.5"
-              >
-                <Briefcase className="w-4 h-4 mr-2 text-[#70C4E8]" />
-                Request corporate training
-              </button>
             </motion.div>
 
-            {/* Trust Bullet List matching bottom of hero in screenshot */}
+            {/* Trust Bullet List */}
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
+              initial={{ opacity: 0, x: -50 }}
+              animate={{ opacity: animateIn ? 1 : 0, x: animateIn ? 0 : -50 }}
+              transition={{ duration: 0.8, delay: 0.25, ease: [0.65, 0, 0.35, 1] }}
               className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-600 font-medium"
             >
               <div className="flex items-center gap-2">
@@ -117,12 +231,12 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
             </motion.div>
           </div>
 
-          {/* Right Column: Interactive Animated Showcase Box */}
+          {/* Right Column: Elements coming in from the RIGHT with Ease In-Out */}
           <div className="lg:col-span-6 relative">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
+              initial={{ opacity: 0, x: 80 }}
+              animate={{ opacity: animateIn ? 1 : 0, x: animateIn ? 0 : 80 }}
+              transition={{ duration: 0.8, delay: 0.2, ease: [0.65, 0, 0.35, 1] }}
               className="relative rounded-2xl bg-white border border-dashed border-slate-300 p-4 sm:p-6 shadow-xl"
             >
               {/* Header Bar inside Showcase Box */}
@@ -250,7 +364,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
                       <div>
                         <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
                           <span>Team Efficiency & Workflow Speed</span>
-                          <span className="text-[#F08B34] font-bold">+38%</span>
+                          <span className="text-[#F08B34] font-bold"><CountUpNumber value="+38%" /></span>
                         </div>
                         <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                           <div className="bg-[#F08B34] h-full rounded-full w-[88%]" />
@@ -260,7 +374,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
                       <div>
                         <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
                           <span>Compliance Audit Completion</span>
-                          <span className="text-[#70C4E8] font-bold">98.4%</span>
+                          <span className="text-[#70C4E8] font-bold"><CountUpNumber value="98.4%" /></span>
                         </div>
                         <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                           <div className="bg-[#70C4E8] h-full rounded-full w-[98%]" />
@@ -270,7 +384,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
                       <div>
                         <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
                           <span>Employee Retention Index</span>
-                          <span className="text-[#F08B34] font-bold">+29%</span>
+                          <span className="text-[#F08B34] font-bold"><CountUpNumber value="+29%" /></span>
                         </div>
                         <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                           <div className="bg-[#F08B34] h-full rounded-full w-[79%]" />
@@ -292,7 +406,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
                     'Cross-cultural Comms',
                     'Safety Standards',
                     'Performance Coaching'
-                  ].map((skill, idx) => (
+                  ].map((skill) => (
                     <div
                       key={skill}
                       className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between font-medium text-slate-800 hover:border-[#F08B34] hover:bg-[#F08B34]/5 transition-colors cursor-pointer"
@@ -304,16 +418,16 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
                 </div>
               )}
 
-              {/* CONTINUOUS FLOATING BADGE 1 matching exact floating badge from screenshot */}
+              {/* CONTINUOUS FLOATING BADGE 1 with Dynamic Loading Count-up for 12,000+ */}
               <motion.div
                 animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute -bottom-5 -left-4 sm:-left-6 bg-white border border-slate-200 shadow-xl rounded-xl p-3 sm:p-4 flex items-center gap-3 max-w-xs z-20"
+                className="absolute -bottom-12 -left-2 sm:-left-6 bg-white border border-slate-200 shadow-xl rounded-xl p-3.5 sm:p-4 flex items-center gap-3 max-w-xs z-30"
               >
                 <Users className="w-7 h-7 text-[#F08B34] shrink-0" />
                 <div>
                   <div className="text-lg font-extrabold text-[#0F172A] leading-tight">
-                    12,000+
+                    <CountUpNumber value="12000+" />
                   </div>
                   <div className="text-xs text-slate-500 font-medium">
                     professionals trained
@@ -328,7 +442,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCorporateModal, onExploreCours
                 className="absolute -top-4 -right-4 bg-[#0B1329] text-white border border-slate-700 shadow-xl rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-semibold z-20"
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Live Active Cohorts: 24</span>
+                <span>Live Active Cohorts: <CountUpNumber value="24" /></span>
               </motion.div>
 
             </motion.div>

@@ -1,24 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { Logo } from './Logo';
-import { Search, Menu, X, ArrowRight, BookOpen, Sparkles, ChevronDown } from 'lucide-react';
+import { Search, Menu, X, ArrowRight, BookOpen, Sparkles, ChevronDown, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface NavbarProps {
   onOpenLogin: () => void;
   onOpenCorporateModal: () => void;
   onOpenCourseSearch: () => void;
+  onReplayIntro?: () => void;
   activeSection: string;
+  animateIn?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenLogin,
   onOpenCorporateModal,
   onOpenCourseSearch,
+  onReplayIntro,
   activeSection,
+  animateIn = true,
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [coursesDropdown, setCoursesDropdown] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -38,7 +41,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <header
+    <motion.header
+      initial={{ y: -100, opacity: 0 }}
+      animate={{ y: animateIn ? 0 : -100, opacity: animateIn ? 1 : 0 }}
+      transition={{ duration: 0.65, ease: [0.65, 0, 0.35, 1] }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
           ? 'bg-[#FAF8F3]/90 backdrop-blur-md shadow-sm border-b border-amber-900/5 py-3'
@@ -169,6 +175,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 };

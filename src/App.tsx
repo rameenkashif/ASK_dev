@@ -13,6 +13,7 @@ import { CourseModal } from './components/CourseModal';
 import { CorporateTrainingModal } from './components/CorporateTrainingModal';
 import { LoginModal } from './components/LoginModal';
 import { SearchModal } from './components/SearchModal';
+import { IntroCurtain } from './components/IntroCurtain';
 
 import { Course, TrainingService } from './types';
 
@@ -21,6 +22,8 @@ export default function App() {
   const [isCorporateModalOpen, setIsCorporateModalOpen] = useState<boolean>(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState<boolean>(false);
+  const [hasStartedReveal, setHasStartedReveal] = useState<boolean>(false);
+  const [isIntroComplete, setIsIntroComplete] = useState<boolean>(false);
 
   const handleSelectService = (service: TrainingService) => {
     setIsCorporateModalOpen(true);
@@ -33,14 +36,29 @@ export default function App() {
     }
   };
 
+  const handleReplayIntro = () => {
+    setHasStartedReveal(false);
+    setIsIntroComplete(false);
+  };
+
   return (
-    <div className="min-h-screen bg-[#FAF8F3] text-[#0F172A] flex flex-col font-sans selection:bg-[#F08B34]/20 selection:text-[#F08B34]">
+    <div className="min-h-screen bg-[#FAF8F3] text-[#0F172A] flex flex-col font-sans selection:bg-[#F08B34]/20 selection:text-[#F08B34] relative">
+      {/* Orange 4-Rectangle Intro Curtain Reveal */}
+      {!isIntroComplete && (
+        <IntroCurtain
+          onStartReveal={() => setHasStartedReveal(true)}
+          onComplete={() => setIsIntroComplete(true)}
+        />
+      )}
+
       {/* Navigation Header */}
       <Navbar
         onOpenLogin={() => setIsLoginModalOpen(true)}
         onOpenCorporateModal={() => setIsCorporateModalOpen(true)}
         onOpenCourseSearch={() => setIsSearchModalOpen(true)}
+        onReplayIntro={handleReplayIntro}
         activeSection="courses"
+        animateIn={hasStartedReveal}
       />
 
       {/* Main Content Sections */}
@@ -49,6 +67,8 @@ export default function App() {
         <Hero
           onOpenCorporateModal={() => setIsCorporateModalOpen(true)}
           onExploreCourses={handleExploreCourses}
+          onReplayIntro={handleReplayIntro}
+          animateIn={hasStartedReveal}
         />
 
         {/* Stats Ticker / Metrics Bar */}
