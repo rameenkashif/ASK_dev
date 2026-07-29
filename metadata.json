@@ -1,0 +1,6 @@
+{
+  "name": "ASK Development - Workplace Learning",
+  "description": "Dynamic, high-impact landing page for ASK Development featuring interactive training courses, corporate programs, continuous animated cards, and real-time learning metrics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
