@@ -72,7 +72,7 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ onStartReveal, onCom
             className="absolute inset-0 flex items-center justify-center z-10"
           >
             <div className="p-6 rounded-2xl bg-[#FAF8F3] border border-amber-900/10 shadow-2xl">
-              <Logo variant="default" size="lg" />
+              <Logo variant="lightblue" size="lg" />
             </div>
           </motion.div>
         )}
