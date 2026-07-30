@@ -86,13 +86,13 @@ export const FeaturedCourses: React.FC<FeaturedCoursesProps> = ({ onSelectCourse
     setCurrentIndex(0);
   }, [selectedCategory, searchQuery]);
 
-  // Auto-scroll every 4 seconds unless user hovers
+  // Auto-scroll every 1.5 seconds unless user hovers
   useEffect(() => {
     if (filteredCourses.length <= 3 || isHovered) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % filteredCourses.length);
-    }, 4000);
+    }, 1500);
 
     return () => clearInterval(interval);
   }, [filteredCourses.length, isHovered]);
@@ -194,7 +194,6 @@ export const FeaturedCourses: React.FC<FeaturedCoursesProps> = ({ onSelectCourse
                 {visibleCourses.map((course, slot) => (
                   <motion.div
                     key={course.id}
-                    layout
                     initial={{ opacity: 0, x: -80, scale: 0.92, y: 12 }}
                     animate={slotAnimate(slot)}
                     exit={{ opacity: 0, x: 80, scale: 0.92, y: 12 }}

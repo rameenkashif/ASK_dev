@@ -8,13 +8,13 @@ export const Testimonials: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
-  // Auto-scroll every 4 seconds unless user hovers over the cards
+  // Auto-scroll every 1.5 seconds unless user hovers over the cards
   useEffect(() => {
     if (isHovered) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, 4000);
+    }, 1500);
 
     return () => clearInterval(interval);
   }, [isHovered]);
@@ -71,7 +71,6 @@ export const Testimonials: React.FC = () => {
               {visibleTestimonials.map((item, slot) => (
                 <motion.div
                   key={item.id}
-                  layout
                   initial={{ opacity: 0, x: -80, scale: 0.92, y: 12 }}
                   animate={slotAnimate(slot)}
                   exit={{ opacity: 0, x: 80, scale: 0.92, y: 12 }}
