@@ -8,7 +8,8 @@ interface IntroCurtainProps {
 }
 
 // The logo rides along with this column so it moves with the curtain instead of fading independently.
-const LOGO_COLUMN_INDEX = 1;
+const COLUMN_COUNT = 5;
+const LOGO_COLUMN_INDEX = 2;
 
 export const IntroCurtain: React.FC<IntroCurtainProps> = ({ onStartReveal, onComplete }) => {
   const [startColumns, setStartColumns] = useState(false);
@@ -42,22 +43,22 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ onStartReveal, onCom
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none flex overflow-hidden">
-      {/* 4 Vertical Rectangles covering the full viewport initially appearing as one single solid orange screen */}
-      {[0, 1, 2, 3].map((index) => (
+      {/* 5 Vertical Rectangles covering the full viewport initially appearing as one single solid orange screen */}
+      {Array.from({ length: COLUMN_COUNT }, (_, index) => (
         <motion.div
           key={index}
           initial={{ y: '0%' }}
           animate={{ y: startColumns ? '-100%' : '0%' }}
           transition={{
             duration: 1.0,
-            delay: index * 0.25, // Staggered left to right: 0.0s, 0.25s, 0.50s, 0.75s
+            delay: index * 0.2, // Staggered left to right
             ease: [0.65, 0, 0.35, 1], // Custom smooth ease-in-out curve
           }}
-          className="w-1/4 h-full bg-[#F08B34] relative shrink-0 border-none outline-none"
+          className="w-1/5 h-full bg-[#F08B34] relative shrink-0 border-none outline-none"
         >
           {index === LOGO_COLUMN_INDEX && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <Logo variant="lightblue" size="lg" />
+              <Logo variant="lightblue" size="xl" className="brightness-0 invert" />
             </div>
           )}
         </motion.div>

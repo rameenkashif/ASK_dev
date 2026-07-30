@@ -34,6 +34,15 @@ export const Testimonials: React.FC = () => {
 
   const visibleTestimonials = getVisibleTestimonials();
 
+  // Center slot reads as the "active" card; the flanking slots recede like a peeking carousel.
+  // Scale/opacity/y live on the motion `animate` prop (not CSS classes) so they don't fight the
+  // `layout` prop's own transform-based FLIP animation.
+  const slotAnimate = (slot: number) =>
+    slot === 1
+      ? { opacity: 1, x: 0, scale: 1.05, y: 0 }
+      : { opacity: 0.7, x: 0, scale: 0.92, y: 12 };
+  const slotClasses = (slot: number) => (slot === 1 ? 'lg:z-20 lg:shadow-xl' : 'lg:z-0 lg:shadow-none');
+
   return (
     <section className="py-20 bg-[#FAF8F3] relative overflow-hidden border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -59,18 +68,18 @@ export const Testimonials: React.FC = () => {
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 overflow-hidden">
             <AnimatePresence mode="popLayout">
-              {visibleTestimonials.map((item) => (
+              {visibleTestimonials.map((item, slot) => (
                 <motion.div
                   key={item.id}
                   layout
-                  initial={{ opacity: 0, x: -80 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 80 }}
+                  initial={{ opacity: 0, x: -80, scale: 0.92, y: 12 }}
+                  animate={slotAnimate(slot)}
+                  exit={{ opacity: 0, x: 80, scale: 0.92, y: 12 }}
                   transition={{
                     duration: 0.5,
                     ease: "linear",
                   }}
-                  className="group rounded-2xl bg-white p-7 sm:p-8 border border-slate-200 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1"
+                  className={`group rounded-2xl bg-white p-7 sm:p-8 border border-slate-200 shadow-xs transition-shadow duration-300 flex flex-col justify-between ${slotClasses(slot)}`}
                 >
                   <div>
                     {/* Badge tag */}

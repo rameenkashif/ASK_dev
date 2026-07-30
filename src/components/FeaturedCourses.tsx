@@ -119,6 +119,15 @@ export const FeaturedCourses: React.FC<FeaturedCoursesProps> = ({ onSelectCourse
 
   const visibleCourses = getVisibleCourses();
 
+  // Center slot reads as the "active" card; the flanking slots recede like a peeking carousel.
+  // Scale/opacity/y live on the motion `animate` prop (not CSS classes) so they don't fight the
+  // `layout` prop's own transform-based FLIP animation.
+  const slotAnimate = (slot: number) =>
+    slot === 1
+      ? { opacity: 1, x: 0, scale: 1.05, y: 0 }
+      : { opacity: 0.7, x: 0, scale: 0.92, y: 12 };
+  const slotClasses = (slot: number) => (slot === 1 ? 'lg:z-20 lg:shadow-xl' : 'lg:z-0 lg:shadow-none');
+
   return (
     <section id="courses" className="py-20 bg-white relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -182,19 +191,19 @@ export const FeaturedCourses: React.FC<FeaturedCoursesProps> = ({ onSelectCourse
           >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 overflow-hidden">
               <AnimatePresence mode="popLayout">
-                {visibleCourses.map((course) => (
+                {visibleCourses.map((course, slot) => (
                   <motion.div
                     key={course.id}
                     layout
-                    initial={{ opacity: 0, x: -80 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 80 }}
+                    initial={{ opacity: 0, x: -80, scale: 0.92, y: 12 }}
+                    animate={slotAnimate(slot)}
+                    exit={{ opacity: 0, x: 80, scale: 0.92, y: 12 }}
                     transition={{
                       duration: 0.5,
                       ease: "linear",
                     }}
                     onClick={() => onSelectCourse(course)}
-                    className="group rounded-2xl bg-[#FAF8F3] border border-slate-200 overflow-hidden shadow-xs hover:shadow-2xl transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5"
+                    className={`group rounded-2xl bg-[#FAF8F3] border border-slate-200 overflow-hidden shadow-xs transition-shadow duration-300 flex flex-col justify-between cursor-pointer ${slotClasses(slot)}`}
                   >
                     {/* Image Graphic Container */}
                     <div className="relative h-48 overflow-hidden bg-slate-100 border-b border-slate-200">

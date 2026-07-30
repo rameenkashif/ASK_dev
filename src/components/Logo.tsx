@@ -2,7 +2,7 @@ import React from 'react';
 
 interface LogoProps {
   className?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'color' | 'lightblue';
 }
 
@@ -15,6 +15,7 @@ const HEIGHT_PX: Record<NonNullable<LogoProps['size']>, number> = {
   sm: 38,
   md: 48,
   lg: 68,
+  xl: 108,
 };
 
 export const Logo: React.FC<LogoProps> = ({
