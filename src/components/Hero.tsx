@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Briefcase } from 'lucide-react';
-import { HeroShowcase } from './HeroShowcase';
+import { HeroCardStack } from './HeroCardStack';
 
 interface HeroProps {
   onOpenCorporateModal: () => void;
@@ -123,20 +123,30 @@ const CountUpBadge: React.FC<{ end: number; trigger: boolean }> = ({ end, trigge
   return <span>{count.toLocaleString()}+</span>;
 };
 
-export const Hero: React.FC<HeroProps> = ({ 
-  onOpenCorporateModal, 
+export const Hero: React.FC<HeroProps> = ({
+  onOpenCorporateModal,
   onExploreCourses,
   onReplayIntro,
-  animateIn = true 
+  animateIn = true
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
+
+  // Three logo-stripe rectangles drifting upward at different rates as the hero scrolls past.
+  const stripeYSlow = useTransform(scrollYProgress, [0, 1], [0, -60]);
+  const stripeYMed = useTransform(scrollYProgress, [0, 1], [0, -110]);
+  const stripeYFast = useTransform(scrollYProgress, [0, 1], [0, -170]);
+
   return (
-    <section className="relative pt-28 pb-16 lg:pt-36 lg:pb-24 overflow-hidden bg-[#FAF8F3]">
+    <section ref={sectionRef} className="relative pt-28 pb-16 lg:pt-36 lg:pb-24 overflow-hidden bg-[#FAF8F3]">
       {/* Background Subtle Gradient Blobs using brand colors */}
       <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#70C4E8]/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-40 right-10 w-96 h-96 bg-[#F08B34]/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Auto-scrolling promo rectangle, right side, spans from the navbar's bottom edge to the end of the hero */}
-      <HeroShowcase className="hidden lg:block absolute top-28 lg:top-36 bottom-0 right-0 w-[44%] xl:w-[42%]" />
+      {/* Parallax logo-stripe rectangles, ambient brand texture behind the content */}
+      <motion.div style={{ y: stripeYSlow }} className="absolute -top-10 left-[8%] w-10 h-[130%] bg-[#70C4E8]/15 -skew-x-12 pointer-events-none" />
+      <motion.div style={{ y: stripeYMed }} className="absolute -top-10 left-[13%] w-10 h-[130%] bg-[#F08B34]/15 -skew-x-12 pointer-events-none" />
+      <motion.div style={{ y: stripeYFast }} className="absolute -top-10 left-[18%] w-10 h-[130%] bg-[#70C4E8]/15 -skew-x-12 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -217,15 +227,14 @@ export const Hero: React.FC<HeroProps> = ({
             </motion.div>
           </div>
 
-          {/* Right Column: mobile-only inline carousel; desktop version is the absolute full-height rectangle above */}
-          <div className="lg:col-span-6 relative">
+          {/* Right Column: fixed-size card stack, glassmorphism frame */}
+          <div className="lg:col-span-6 flex justify-center lg:justify-end">
             <motion.div
               initial={{ opacity: 0, x: 80 }}
               animate={{ opacity: animateIn ? 1 : 0, x: animateIn ? 0 : 80 }}
               transition={{ duration: 0.8, delay: 0.2, ease: [0.65, 0, 0.35, 1] }}
-              className="lg:hidden rounded-2xl overflow-hidden shadow-xl"
             >
-              <HeroShowcase className="h-80 sm:h-96" />
+              <HeroCardStack className="w-[300px] h-[420px] sm:w-[340px] sm:h-[470px]" />
             </motion.div>
           </div>
 
