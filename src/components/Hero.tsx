@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Briefcase } from 'lucide-react';
-import { HeroNetwork } from './HeroNetwork';
+import { HeroNetwork, NETWORK_SETTLE_MS } from './HeroNetwork';
+
+// The hero starts dimmed, as if the network is powered off, and brightens as the
+// network of nodes forms — content is revealed by the illumination, not a plain fade.
+const ILLUMINATION_S = NETWORK_SETTLE_MS / 1000;
+const HEADLINE_REVEAL = { delay: 2.6, duration: 1.4 };
+const PARAGRAPH_REVEAL = { delay: 2.9, duration: 1.3 };
+const BUTTONS_REVEAL = { delay: 3.1, duration: 1.3 };
+const TRUST_REVEAL = { delay: 3.3, duration: 1.3 };
 
 interface HeroProps {
   onOpenCorporateModal: () => void;
@@ -131,18 +139,42 @@ export const Hero: React.FC<HeroProps> = ({
 }) => {
   return (
     <section className="relative pt-28 pb-16 lg:pt-36 lg:pb-24 overflow-hidden bg-[#FAF8F3]">
-      {/* Interactive node network: floats, forms connections, then breathes gently in place. Hidden on narrow phones where there's no room to keep it clear of the text. */}
-      <HeroNetwork className="hidden sm:block" />
+      {/* Dims the plain background like the network is powered off, then lifts as it lights up */}
+      <motion.div
+        initial={{ opacity: 0.62 }}
+        animate={
+          animateIn
+            ? { opacity: [0.62, 0.6, 0.38, 0.15, 0] }
+            : { opacity: 0.62 }
+        }
+        transition={{ duration: ILLUMINATION_S, times: [0, 0.3, 0.55, 0.8, 1], ease: 'easeOut' }}
+        className="absolute inset-0 bg-[#0F172A] pointer-events-none z-0"
+      />
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
-        {/* Main Headline - Typewriter Effect */}
-        <TypewriterHeadline trigger={animateIn} />
+      {/* Interactive node network: floats, forms connections, then breathes gently in place. Sits above
+          the dimming overlay so its glow reads clearly. Hidden on narrow phones where there's no room to
+          keep it clear of the text. */}
+      <HeroNetwork trigger={animateIn} className="hidden sm:block z-10" />
+
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20 text-center space-y-6">
+        {/* Main Headline - stays dim/soft-focus until the network is well underway, then comes into focus */}
+        <motion.div
+          initial={{ opacity: 0.15, filter: 'blur(6px)' }}
+          animate={
+            animateIn
+              ? { opacity: 1, filter: 'blur(0px)' }
+              : { opacity: 0.15, filter: 'blur(6px)' }
+          }
+          transition={{ ...HEADLINE_REVEAL, ease: 'easeOut' }}
+        >
+          <TypewriterHeadline trigger={animateIn} />
+        </motion.div>
 
         {/* Subtitle Paragraph - Fade In */}
         <motion.p
           initial={{ opacity: 0, y: 25 }}
           animate={{ opacity: animateIn ? 1 : 0, y: animateIn ? 0 : 25 }}
-          transition={{ duration: 0.7, delay: 0.1, ease: [0.65, 0, 0.35, 1] }}
+          transition={{ ...PARAGRAPH_REVEAL, ease: [0.65, 0, 0.35, 1] }}
           className="text-lg text-slate-600 max-w-xl mx-auto leading-relaxed font-normal"
         >
           Industry-focused courses, corporate programs, and live workshops for professionals,
@@ -153,7 +185,7 @@ export const Hero: React.FC<HeroProps> = ({
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: animateIn ? 1 : 0, y: animateIn ? 0 : 30 }}
-          transition={{ duration: 0.8, delay: 0.15, ease: [0.65, 0, 0.35, 1] }}
+          transition={{ ...BUTTONS_REVEAL, ease: [0.65, 0, 0.35, 1] }}
           className="flex flex-col gap-3 pt-2 max-w-xl mx-auto"
         >
           {/* Row 1: Explore courses + Request corporate training */}
@@ -191,7 +223,7 @@ export const Hero: React.FC<HeroProps> = ({
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: animateIn ? 1 : 0, y: animateIn ? 0 : 20 }}
-          transition={{ duration: 0.8, delay: 0.25, ease: [0.65, 0, 0.35, 1] }}
+          transition={{ ...TRUST_REVEAL, ease: [0.65, 0, 0.35, 1] }}
           className="pt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600 font-medium"
         >
           <div className="flex items-center gap-2">

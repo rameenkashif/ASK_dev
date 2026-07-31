@@ -1,20 +1,15 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useAnimation, useMotionValue, useTransform, MotionValue } from 'motion/react';
 
-interface Node {
-  x: number;
-  y: number;
-  baseXPct: number;
-  baseYPct: number;
-  vx: number;
-  vy: number;
+interface NodeSpec {
+  xPct: number;
+  yPct: number;
   r: number;
-  breathePhase: number;
-  breatheSpeed: number;
 }
 
 // Two loose clusters — People/Skills on the left, Organizations/Opportunities on the
 // right — kept out of the center column so they never sit directly behind the headline.
-const NODES: Array<{ xPct: number; yPct: number; r: number }> = [
+const NODES: NodeSpec[] = [
   { xPct: 6, yPct: 18, r: 5 },
   { xPct: 14, yPct: 38, r: 4 },
   { xPct: 5, yPct: 56, r: 6 },
@@ -27,214 +22,324 @@ const NODES: Array<{ xPct: number; yPct: number; r: number }> = [
 ];
 
 const CONNECTIONS: Array<[number, number]> = [
-  [0, 1], [1, 2], [2, 3], [3, 4], [0, 2],
+  [0, 1], [1, 2], [0, 2], [2, 3], [3, 4],
   [5, 6], [6, 7], [7, 8],
 ];
 
-const FLOAT_MS = 1800;
-const FORM_MS = 1900;
-const NODE_COLOR = '112, 196, 232'; // #70C4E8
-const LINE_COLOR = '240, 139, 52'; // #F08B34
-const MOUSE_RADIUS = 150;
+// Node 0 lights up first and large — the "signature" moment the rest of the network grows from.
+const NODE_DELAY_MS = [400, 900, 1700, 2200, 2600, 2700, 3000, 3300, 3600];
 
-function easeInOutCubic(t: number) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const CONNECTION_TIMING: Array<{ start: number; duration: number }> = [
+  { start: 1000, duration: 900 },  // 0-1: the first connection, drawn slow and deliberate
+  { start: 1900, duration: 700 },  // 1-2
+  { start: 2000, duration: 700 },  // 0-2
+  { start: 2400, duration: 700 },  // 2-3
+  { start: 2800, duration: 700 },  // 3-4
+  { start: 3000, duration: 700 },  // 5-6: right side begins
+  { start: 3300, duration: 700 },  // 6-7
+  { start: 3600, duration: 700 },  // 7-8
+];
+
+export const NETWORK_SETTLE_MS = 4600;
+
+const NODE_COLOR = '#70C4E8';
+const LINE_COLOR = '#F08B34';
+const MOUSE_RADIUS = 140;
+
+function useReducedMotionQuery() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+  }, []);
+  return reduced;
 }
 
-export const HeroNetwork: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+const NetworkNode: React.FC<{
+  x: number;
+  y: number;
+  r: number;
+  signature: boolean;
+  delay: number;
+  trigger: boolean;
+  settled: boolean;
+  mouseX: MotionValue<number>;
+  mouseY: MotionValue<number>;
+}> = ({ x, y, r, signature, delay, trigger, settled, mouseX, mouseY }) => {
+  const controls = useAnimation();
+  const restScale = signature ? 1.8 : 1;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    let width = 0;
-    let height = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const resize = () => {
-      const rect = container.getBoundingClientRect();
-      width = rect.width;
-      height = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    // Establish real dimensions before seeding node positions off of them.
-    resize();
-
-    const nodes: Node[] = NODES.map((n) => ({
-      x: (n.xPct / 100) * width + (Math.random() - 0.5) * 40,
-      y: (n.yPct / 100) * height + (Math.random() - 0.5) * 40,
-      baseXPct: n.xPct,
-      baseYPct: n.yPct,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-      r: n.r,
-      breathePhase: Math.random() * Math.PI * 2,
-      breatheSpeed: 0.4 + Math.random() * 0.3,
-    }));
-
-    const mouse = { x: -9999, y: -9999 };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = container.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    };
-    const handleMouseLeave = () => {
-      mouse.x = -9999;
-      mouse.y = -9999;
-    };
-
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-
-    const start = performance.now();
-    let raf = 0;
-
-    const drawStatic = () => {
-      ctx.clearRect(0, 0, width, height);
-      const pos = nodes.map((n) => ({
-        x: (n.baseXPct / 100) * width,
-        y: (n.baseYPct / 100) * height,
-      }));
-      drawConnections(pos, 1);
-      pos.forEach((p, i) => drawNode(p.x, p.y, nodes[i].r, 0.85));
-    };
-
-    function drawNode(x: number, y: number, r: number, alpha: number) {
-      const gradient = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
-      gradient.addColorStop(0, `rgba(${NODE_COLOR}, ${0.55 * alpha})`);
-      gradient.addColorStop(1, `rgba(${NODE_COLOR}, 0)`);
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 2.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(${NODE_COLOR}, ${0.75 * alpha})`;
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+    if (!trigger) {
+      controls.set({ opacity: 0, scale: 0.2 });
+      return;
     }
-
-    function drawConnections(pos: { x: number; y: number }[], alpha: number) {
-      CONNECTIONS.forEach(([a, b]) => {
-        const pa = pos[a];
-        const pb = pos[b];
-        let lineAlpha = 0.28 * alpha;
-        const midX = (pa.x + pb.x) / 2;
-        const midY = (pa.y + pb.y) / 2;
-        const dm = Math.hypot(mouse.x - midX, mouse.y - midY);
-        if (dm < MOUSE_RADIUS) {
-          lineAlpha += (1 - dm / MOUSE_RADIUS) * 0.35;
-        }
-        ctx.beginPath();
-        ctx.strokeStyle = `rgba(${LINE_COLOR}, ${Math.min(lineAlpha, 0.6)})`;
-        ctx.lineWidth = 1;
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
-        ctx.stroke();
+    let cancelled = false;
+    (async () => {
+      await controls.start({
+        opacity: 1,
+        scale: [0.2, signature ? 2.15 : 1.3, restScale],
+        transition: { delay: delay / 1000, duration: 0.9, ease: 'easeOut' },
       });
-    }
-
-    if (reduceMotion) {
-      drawStatic();
-      return () => {
-        resizeObserver.disconnect();
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseleave', handleMouseLeave);
-      };
-    }
-
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      ctx.clearRect(0, 0, width, height);
-
-      const positions = nodes.map((n) => {
-        let x: number;
-        let y: number;
-
-        if (elapsed < FLOAT_MS) {
-          // Phase 1: independent slow floating drift.
-          n.x += n.vx;
-          n.y += n.vy;
-          const zoneX = (n.baseXPct / 100) * width;
-          const zoneY = (n.baseYPct / 100) * height;
-          if (Math.abs(n.x - zoneX) > 30) n.vx *= -1;
-          if (Math.abs(n.y - zoneY) > 30) n.vy *= -1;
-          x = n.x;
-          y = n.y;
-        } else if (elapsed < FLOAT_MS + FORM_MS) {
-          // Phase 2: ease from the last floating position into formation.
-          const t = easeInOutCubic((elapsed - FLOAT_MS) / FORM_MS);
-          const targetX = (n.baseXPct / 100) * width;
-          const targetY = (n.baseYPct / 100) * height;
-          x = n.x + (targetX - n.x) * t;
-          y = n.y + (targetY - n.y) * t;
-          if (t > 0.98) {
-            n.x = targetX;
-            n.y = targetY;
-          }
-        } else {
-          // Phase 3: settled — gentle breathing + slow drift, forever.
-          const t = (elapsed - FLOAT_MS - FORM_MS) / 1000;
-          const baseX = (n.baseXPct / 100) * width;
-          const baseY = (n.baseYPct / 100) * height;
-          const angle = n.breathePhase + t * n.breatheSpeed;
-          x = baseX + Math.cos(angle) * 6;
-          y = baseY + Math.sin(angle * 1.3) * 6;
-        }
-
-        // Mouse repulsion, applied as a render-time offset only.
-        const dx = x - mouse.x;
-        const dy = y - mouse.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < MOUSE_RADIUS && dist > 0.01) {
-          const push = (1 - dist / MOUSE_RADIUS) * 18;
-          x += (dx / dist) * push;
-          y += (dy / dist) * push;
-        }
-
-        return { x, y };
+      if (cancelled) return;
+      controls.start({
+        scale: [restScale, restScale * 1.04, restScale],
+        opacity: [0.85, 1, 0.85],
+        transition: { duration: 4 + Math.random() * 2, repeat: Infinity, ease: 'easeInOut' },
       });
-
-      const formProgress = Math.min(Math.max((elapsed - FLOAT_MS) / FORM_MS, 0), 1);
-      drawConnections(positions, formProgress);
-      positions.forEach((p, i) => {
-        const nodeAlpha = elapsed < FLOAT_MS ? 0.6 : 0.85;
-        drawNode(p.x, p.y, nodes[i].r, nodeAlpha);
-      });
-
-      raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-
+    })();
     return () => {
-      cancelAnimationFrame(raf);
-      resizeObserver.disconnect();
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
+      cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trigger]);
+
+  const offsetX = useTransform([mouseX, mouseY], (values: number[]) => {
+    if (!settled) return 0;
+    const [mx, my] = values;
+    const dx = x - mx;
+    const dy = y - my;
+    const dist = Math.hypot(dx, dy);
+    if (dist > MOUSE_RADIUS || dist < 0.01) return 0;
+    return (dx / dist) * (1 - dist / MOUSE_RADIUS) * 10;
+  });
+  const offsetY = useTransform([mouseX, mouseY], (values: number[]) => {
+    if (!settled) return 0;
+    const [mx, my] = values;
+    const dx = x - mx;
+    const dy = y - my;
+    const dist = Math.hypot(dx, dy);
+    if (dist > MOUSE_RADIUS || dist < 0.01) return 0;
+    return (dy / dist) * (1 - dist / MOUSE_RADIUS) * 10;
+  });
+
+  return (
+    <motion.g
+      initial={{ opacity: 0, scale: 0.2 }}
+      animate={controls}
+      style={{ x: offsetX, y: offsetY, transformOrigin: `${x}px ${y}px` }}
+    >
+      <circle cx={x} cy={y} r={r * 2.6} fill="url(#hero-node-glow)" />
+      <circle cx={x} cy={y} r={r} fill={NODE_COLOR} opacity={0.9} />
+    </motion.g>
+  );
+};
+
+const NetworkConnection: React.FC<{
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  start: number;
+  duration: number;
+  trigger: boolean;
+  settled: boolean;
+  mouseX: MotionValue<number>;
+  mouseY: MotionValue<number>;
+}> = ({ x1, y1, x2, y2, start, duration, trigger, settled, mouseX, mouseY }) => {
+  const lineControls = useAnimation();
+  const pulseControls = useAnimation();
+
+  useEffect(() => {
+    if (!trigger) {
+      lineControls.set({ pathLength: 0 });
+      pulseControls.set({ opacity: 0 });
+      return;
+    }
+    lineControls.start({
+      pathLength: 1,
+      transition: { delay: start / 1000, duration: duration / 1000, ease: 'easeOut' },
+    });
+    pulseControls.start({
+      cx: [x1, x2],
+      cy: [y1, y2],
+      opacity: [0, 1, 1, 0],
+      transition: {
+        delay: start / 1000,
+        duration: duration / 1000 + 0.15,
+        times: [0, 0.12, 0.85, 1],
+        ease: 'easeOut',
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trigger]);
+
+  const midX = (x1 + x2) / 2;
+  const midY = (y1 + y2) / 2;
+  const lineOpacity = useTransform([mouseX, mouseY], (values: number[]) => {
+    if (!settled) return 0.55;
+    const [mx, my] = values;
+    const dist = Math.hypot(mx - midX, my - midY);
+    if (dist > MOUSE_RADIUS) return 0.55;
+    return 0.55 + (1 - dist / MOUSE_RADIUS) * 0.4;
+  });
+
+  return (
+    <>
+      <motion.line
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        stroke={LINE_COLOR}
+        strokeWidth={1}
+        style={{ opacity: lineOpacity }}
+        initial={{ pathLength: 0 }}
+        animate={lineControls}
+      />
+      <motion.circle
+        r={3}
+        fill={LINE_COLOR}
+        style={{ filter: 'blur(1px)' }}
+        initial={{ cx: x1, cy: y1, opacity: 0 }}
+        animate={pulseControls}
+      />
+    </>
+  );
+};
+
+const IdlePulse: React.FC<{ x1: number; y1: number; x2: number; y2: number }> = ({ x1, y1, x2, y2 }) => (
+  <motion.circle
+    r={3}
+    fill={LINE_COLOR}
+    style={{ filter: 'blur(1px)' }}
+    initial={{ cx: x1, cy: y1, opacity: 0 }}
+    animate={{ cx: [x1, x2], cy: [y1, y2], opacity: [0, 0.85, 0.85, 0] }}
+    transition={{ duration: 1.4, times: [0, 0.15, 0.85, 1], ease: 'easeInOut' }}
+  />
+);
+
+export const HeroNetwork: React.FC<{ className?: string; trigger: boolean }> = ({ className = '', trigger }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [settled, setSettled] = useState(false);
+  const [idlePulse, setIdlePulse] = useState<{ pair: [number, number]; key: number } | null>(null);
+  const mouseX = useMotionValue(-9999);
+  const mouseY = useMotionValue(-9999);
+  const reducedMotion = useReducedMotionQuery();
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      setSize({ width: rect.width, height: rect.height });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!trigger) {
+      setSettled(false);
+      return;
+    }
+    const settleAt = reducedMotion ? 300 : NETWORK_SETTLE_MS;
+    const t = setTimeout(() => setSettled(true), settleAt);
+    return () => clearTimeout(t);
+  }, [trigger, reducedMotion]);
+
+  useEffect(() => {
+    if (!settled || reducedMotion) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        const pair = CONNECTIONS[Math.floor(Math.random() * CONNECTIONS.length)];
+        setIdlePulse({ pair, key: Date.now() });
+        schedule();
+      }, 5000 + Math.random() * 3000);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [settled, reducedMotion]);
+
+  useEffect(() => {
+    if (!settled) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const onMove = (e: MouseEvent) => {
+      const rect = el.getBoundingClientRect();
+      mouseX.set(e.clientX - rect.left);
+      mouseY.set(e.clientY - rect.top);
+    };
+    const onLeave = () => {
+      mouseX.set(-9999);
+      mouseY.set(-9999);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseleave', onLeave);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseleave', onLeave);
+    };
+  }, [settled, mouseX, mouseY]);
+
+  const pts = NODES.map((n) => ({
+    x: (n.xPct / 100) * size.width,
+    y: (n.yPct / 100) * size.height,
+  }));
+  const ready = size.width > 0;
 
   return (
     <div ref={containerRef} className={`absolute inset-0 pointer-events-none ${className}`}>
-      <canvas ref={canvasRef} />
+      <svg width="100%" height="100%" className="overflow-visible">
+        <defs>
+          <radialGradient id="hero-node-glow">
+            <stop offset="0%" stopColor={NODE_COLOR} stopOpacity="0.55" />
+            <stop offset="100%" stopColor={NODE_COLOR} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {ready &&
+          CONNECTIONS.map(([a, b], i) => (
+            <NetworkConnection
+              key={i}
+              x1={pts[a].x}
+              y1={pts[a].y}
+              x2={pts[b].x}
+              y2={pts[b].y}
+              start={reducedMotion ? 0 : CONNECTION_TIMING[i].start}
+              duration={reducedMotion ? 200 : CONNECTION_TIMING[i].duration}
+              trigger={trigger}
+              settled={settled}
+              mouseX={mouseX}
+              mouseY={mouseY}
+            />
+          ))}
+
+        {ready && idlePulse && (
+          <IdlePulse
+            key={idlePulse.key}
+            x1={pts[idlePulse.pair[0]].x}
+            y1={pts[idlePulse.pair[0]].y}
+            x2={pts[idlePulse.pair[1]].x}
+            y2={pts[idlePulse.pair[1]].y}
+          />
+        )}
+
+        {ready &&
+          NODES.map((n, i) => (
+            <NetworkNode
+              key={i}
+              x={pts[i].x}
+              y={pts[i].y}
+              r={n.r}
+              signature={i === 0}
+              delay={reducedMotion ? 0 : NODE_DELAY_MS[i]}
+              trigger={trigger}
+              settled={settled}
+              mouseX={mouseX}
+              mouseY={mouseY}
+            />
+          ))}
+      </svg>
     </div>
   );
 };
